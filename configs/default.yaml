@@ -1,0 +1,47 @@
+seed: 42
+device: "auto" # auto | cpu | cuda | mps
+
+data:
+  data_dir: "data/raw"
+  image_size: 224
+  batch_size: 32
+  num_workers: 0 # 0 is safest on Windows; increase to 2-4 on Linux/multi-core
+  val_split: 0.15
+  split_mode: "dedup_stratified" # dedup_stratified (leak-free!) | original_with_val
+  deduplicate_exact: true
+  deduplicate_perceptual: true
+  perceptual_hash_threshold: 4 # Hamming distance <= 4 on 64-bit dHash treated as near-duplicate
+  use_clahe: true
+  clahe_clip_limit: 2.0
+  clahe_grid_size: 8
+  use_weighted_sampler: false
+
+model:
+  backbone: "mobilenet_v2"
+  pretrained: true
+  width_mult: 1.0 # 1.0, 0.75, 0.5, 0.35
+  dropout: 0.3
+  num_classes: 2
+  freeze_backbone_epochs: 3 # Phase 1: train classifier head; Phase 2: unfreeze fine-tune
+  unfreeze_from_block: 10 # MobileNetV2 features has 19 blocks (0..18); fine-tune blocks 10..18
+
+training:
+  epochs: 20
+  head_lr: 1.0e-3
+  backbone_lr: 1.5e-4
+  weight_decay: 1.0e-4
+  loss_type: "cross_entropy" # cross_entropy | focal
+  label_smoothing: 0.05
+  focal_gamma: 2.0
+  use_class_weights: true
+  early_stopping_patience: 6
+  use_amp: true
+  output_dir: "outputs/mobilenetv2_pcos"
+
+xai:
+  method: "gradcam" # gradcam | gradcam++ | layercam
+  target_layer: "features.18" # Final MobileNetV2 convolutional block (7x7x1280)
+  colormap: "jet"
+  overlay_alpha: 0.45
+  roi_threshold: 0.60
+  faithfulness_eval_samples: 25
